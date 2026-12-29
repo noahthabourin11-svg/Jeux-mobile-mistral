@@ -40,11 +40,11 @@ h1{margin:0 0 10px;font-size:clamp(34px,8vw,58px);letter-spacing:-.04em}
 #knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:#ffffff70;box-shadow:0 4px 18px #0005}
 #fire{position:absolute;right:max(26px,env(safe-area-inset-right));bottom:max(34px,env(safe-area-inset-bottom));width:92px;height:92px;border:2px solid #ffffff55;border-radius:50%;background:#ff4d6bcc;color:#fff;font-weight:900;font-size:18px;pointer-events:auto;touch-action:none}
 #reload-button{position:absolute;right:max(132px,calc(env(safe-area-inset-right) + 132px));bottom:max(48px,calc(env(safe-area-inset-bottom) + 48px));width:66px;height:66px;border:1px solid #ffffff44;border-radius:50%;background:#151c31bb;color:#fff;font-size:11px;font-weight:800;pointer-events:auto}
-#weapon-bar{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 74px);left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+#weapon-bar{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 54px);left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
 #weapon-bar button{border:1px solid #ffffff2c;border-radius:10px;padding:8px 10px;background:#0b1020b8;color:#c6d0e8;font-size:11px;font-weight:700;pointer-events:auto}
 #weapon-bar button.active{background:#62f5b5;color:#07111f;border-color:#62f5b5}
 @media(pointer:coarse){#mobile-controls{display:block}}
-@media(max-width:520px){.hud-box{padding:8px 10px}.value{font-size:18px}#health-track{width:110px}#weapon-bar{top:calc(max(10px,env(safe-area-inset-top)) + 66px)}#weapon-bar button{padding:7px 8px;font-size:10px}#fire{width:82px;height:82px}#reload-button{right:max(120px,calc(env(safe-area-inset-right) + 120px));width:58px;height:58px}}
+@media(max-width:520px){.hud-box{padding:8px 10px}.value{font-size:18px}#health-track{width:110px}#weapon-bar{top:calc(max(10px,env(safe-area-inset-top)) + 56px)}#weapon-bar button{padding:7px 8px;font-size:10px}#fire{width:82px;height:82px}#reload-button{right:max(120px,calc(env(safe-area-inset-right) + 120px));width:58px;height:58px}}
 </style>
 </head>
 <body>
@@ -166,11 +166,10 @@ function resize(){const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,
 function render(){resize();gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);const projection=perspective(Math.PI/3,canvas.width/canvas.height,.1,100);gl.uniformMatrix4fv(uniforms.projection,false,projection);const bob=state==='playing'?Math.sin(time*10)*.025:0,eye=[player.x,1.7+bob,player.z],view=lookAt(eye,add(eye,getForward()),[0,1,0]);drawCube(trs(0,-.18,0,0,30,.35,30),[.22,.25,.3],view);for(let i=-12;i<=12;i+=3){drawCube(trs(i,.01,0,0,.035,.02,29),[.34,.38,.46],view);drawCube(trs(0,.01,i,0,29,.02,.035),[.34,.38,.46],view);}drawCube(trs(0,1.5,-15,0,30,3,.5),[.36,.4,.5],view);drawCube(trs(0,1.5,15,0,30,3,.5),[.36,.4,.5],view);drawCube(trs(-15,1.5,0,0,.5,3,30),[.32,.36,.46],view);drawCube(trs(15,1.5,0,0,.5,3,30),[.32,.36,.46],view);for(const crate of crates)drawCube(trs(crate.x,crate.s/2,crate.z,0,crate.s,crate.s,crate.s),[.55,.36,.18],view);for(const enemy of enemies)drawEnemy(enemy,view);for(const p of particles){const scale=p.size*clamp(p.life/p.maxLife,0,1);drawCube(trs(p.x,p.y,p.z,0,scale,scale,scale),[1,.35,.25],view);}gl.clear(gl.DEPTH_BUFFER_BIT);drawWeapon();}
 window.addEventListener('keydown',event=>{keys[event.code]=true;if(['KeyW','KeyA','KeyS','KeyD','Space'].includes(event.code))event.preventDefault();if(event.code==='Digit1')switchWeapon(0);if(event.code==='Digit2')switchWeapon(1);if(event.code==='Digit3')switchWeapon(2);if(event.code==='KeyR')startReload();if(event.code==='Space')pressFire();});
 window.addEventListener('keyup',event=>{keys[event.code]=false;if(event.code==='Space')releaseFire();});
-canvas.addEventListener('mousedown',event=>{if(event.button!==0||state!=='playing')return;if(document.pointerLockElement===canvas)pressFire();else if(canvas.requestPointerLock)canvas.requestPointerLock();});
 document.addEventListener('mouseup',event=>{if(event.button===0)releaseFire();});
 document.addEventListener('mousemove',event=>{if(document.pointerLockElement===canvas){player.yaw+=event.movementX*.0022;player.pitch=clamp(player.pitch-event.movementY*.0022,-1.15,1.15);}});
 let lookPointer=null,lastLookX=0,lastLookY=0;
-canvas.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'||state!=='playing')return;lookPointer=event.pointerId;lastLookX=event.clientX;lastLookY=event.clientY;canvas.setPointerCapture(event.pointerId);});
+canvas.addEventListener('pointerdown',event=>{if(state!=='playing')return;if(event.pointerType==='mouse'){if(event.button!==0)return;pressFire();if(document.pointerLockElement!==canvas&&canvas.requestPointerLock){try{const result=canvas.requestPointerLock();if(result&&result.catch)result.catch(()=>{});}catch(error){}}return;}lookPointer=event.pointerId;lastLookX=event.clientX;lastLookY=event.clientY;canvas.setPointerCapture(event.pointerId);});
 canvas.addEventListener('pointermove',event=>{if(event.pointerId!==lookPointer)return;const dx=event.clientX-lastLookX,dy=event.clientY-lastLookY;lastLookX=event.clientX;lastLookY=event.clientY;player.yaw+=dx*.005;player.pitch=clamp(player.pitch-dy*.005,-1.15,1.15);});
 function endLook(event){if(event.pointerId===lookPointer)lookPointer=null;}
 canvas.addEventListener('pointerup',endLook);
@@ -179,8 +178,11 @@ const fireButton=$('fire');
 fireButton.addEventListener('pointerdown',event=>{event.preventDefault();fireButton.setPointerCapture(event.pointerId);pressFire();});
 fireButton.addEventListener('pointerup',event=>{event.preventDefault();releaseFire();});
 fireButton.addEventListener('pointercancel',releaseFire);
+fireButton.addEventListener('lostpointercapture',releaseFire);
+fireButton.addEventListener('contextmenu',event=>event.preventDefault());
+canvas.addEventListener('contextmenu',event=>event.preventDefault());
 $('reload-button').addEventListener('click',startReload);
-document.querySelectorAll('[data-weapon]').forEach(button=>button.addEventListener('click',()=>switchWeapon(Number(button.dataset.weapon))));
+document.querySelectorAll('[data-weapon]').forEach(button=>{button.addEventListener('pointerdown',event=>{event.preventDefault();switchWeapon(Number(button.dataset.weapon));});button.addEventListener('click',()=>switchWeapon(Number(button.dataset.weapon)));});
 const joystick=$('joystick'),knob=$('knob');
 let joyPointer=null;
 function moveJoystick(event){const rect=joystick.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2,max=rect.width*.34;let dx=event.clientX-cx,dy=event.clientY-cy;const length=Math.hypot(dx,dy);if(length>max){dx=dx/length*max;dy=dy/length*max;}joyX=dx/max;joyY=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`;}
